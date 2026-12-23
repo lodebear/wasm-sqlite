@@ -6,14 +6,14 @@ MCPONE_DIR="$ROOT_DIR/mcpone"
 
 usage() {
   cat <<'EOF'
-Build the sqlite3 CLI as a WASI (preview1) WebAssembly module.
+Build the sqlite3 CLI as a WASI Preview 2 component.
 
 Usage:
   ./mcpone/build-wasi-cli.sh [--clean] [--reconfigure] [--wasi-sdk PATH] [--build-dir DIR] [--out FILE] [--flavor full|minimal]
 
 Environment:
-  WASI_SDK_PATH   Path to a wasi-sdk install (must contain bin/clang).
-                 If unset, the script will try to auto-detect ~/.wasi-sdk/wasi-sdk-*/.
+  WASI_SDK_PATH   Path to wasi-sdk 35 (or pass --wasi-sdk PATH).
+  WASI_SYSROOT    Preview 2 sysroot (default: ../wasi-libc/sysroot-wasip2).
 EOF
 }
 
@@ -68,24 +68,8 @@ if [[ "$want_clean" == "1" ]]; then
   exit 0
 fi
 
-if [[ -z "$wasi_sdk_path" ]]; then
-  if [[ -d "$HOME/.wasi-sdk" ]]; then
-    # Prefer newest installed SDK *directory*.
-    candidates=()
-    for cand in "$HOME/.wasi-sdk"/wasi-sdk-*; do
-      [[ -d "$cand" ]] || continue
-      candidates+=("$cand")
-    done
-    if ((${#candidates[@]})); then
-      wasi_sdk_path="$(ls -dt "${candidates[@]}" 2>/dev/null | head -n 1 || true)"
-    fi
-  fi
-fi
-
-if [[ -z "$wasi_sdk_path" ]]; then
-  echo "WASI SDK not found. Set WASI_SDK_PATH or pass --wasi-sdk PATH." 1>&2
-  exit 1
-fi
+sysroot="${WASI_SYSROOT:-$ROOT_DIR/../wasi-libc/sysroot-wasip2}"
+: "${wasi_sdk_path:?Set WASI_SDK_PATH to wasi-sdk 35 or pass --wasi-sdk PATH}"
 
 cc="$wasi_sdk_path/bin/clang"
 if [[ ! -x "$cc" ]]; then
@@ -107,6 +91,8 @@ fi
 (cd -- "$build_dir" && make sqlite3.c shell.c)
 
 common_cflags=(
+  --target=wasm32-wasip2 --sysroot="$sysroot"
+  "-ffile-prefix-map=$ROOT_DIR=/src/sqlite" "-ffile-prefix-map=$sysroot=/sysroot"
   -O3 -DNDEBUG
   -D_WASI_EMULATED_SIGNAL
   -D_WASI_EMULATED_PROCESS_CLOCKS
