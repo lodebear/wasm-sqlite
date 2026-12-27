@@ -2,9 +2,9 @@
 
 This directory contains build scripts which are intentionally kept separate from upstream SQLite build plumbing, so upstream merges stay easy.
 
-## Build sqlite3 CLI for WASI (preview1)
+## Build sqlite3 CLI for WASI Preview 2
 
-Produces a WASI (preview1) WebAssembly *CLI* module (not the JS/emscripten `ext/wasm` build).
+Produces a WASI Preview 2 CLI component (not the JS/emscripten `ext/wasm` build).
 
 ```sh
 ./mcpone/build-wasi-cli.sh
@@ -24,11 +24,9 @@ All intermediate build artifacts go under `mcpone/.build/` and are ignored via `
 
 ### Toolchain
 
-Provide a wasi-sdk via:
-
-- `WASI_SDK_PATH=/path/to/wasi-sdk-XX.Y-... ./mcpone/build-wasi-cli.sh`
-
-If `WASI_SDK_PATH` is unset, the script auto-detects the newest directory under `~/.wasi-sdk/wasi-sdk-*`.
+Set `WASI_SDK_PATH` to wasi-sdk 35 or pass `--wasi-sdk PATH`.
+Build `lodebear/wasi-libc` next to this checkout first. To override the
+default `../wasi-libc/sysroot-wasip2`, export `WASI_SYSROOT`.
 
 ### Notes
 
